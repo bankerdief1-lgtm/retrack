@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retrack</title>
+<meta name="description" content="Take back your life, one small step a day.">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Retrack">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: white page, one narrow column, phone-first. Each goal is a soft
+   rounded colour block with a progress ring; headings are heavy and near-black
+   so the page still hits hard. Single light theme by choice. */
+:root {
+  color-scheme: light;
+  --ground: #ffffff;
+  --bed: #f1f2f8;
+  --rail: #e3e4ee;
+  --ink: #1d1d33;
+  --ink-soft: #5f6079;
+  --signal: #1d1d33;
+  --signal-ink: #ffffff;
+  --stop: #c0392b;
+  --display: "Nunito", "Trebuchet MS", "Segoe UI", sans-serif;
+  --body: "Nunito", "Trebuchet MS", "Segoe UI", sans-serif;
+  --g-bg: #ffd9c9; --g-strong: #c9431c; --g-ink: #6b3a26;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--body); font-weight: 600; font-size: 16px; line-height: 1.4; -webkit-font-smoothing: antialiased; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #6c7bff; outline-offset: 2px; }
+.wrap { max-width: 520px; margin: 0 auto; padding: 0 20px 80px; }
+
+.top { position: sticky; top: 0; z-index: 5; background: var(--ground); }
+.top-in { max-width: 520px; margin: 0 auto; padding: 14px 20px 12px; }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { font-weight: 900; font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; }
+.brand span { color: inherit; }
+.tabs { display: flex; gap: 6px; }
+.tab { border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 800; font-size: 15px; background: var(--bed); color: var(--ink); }
+.tab[aria-current="page"] { background: var(--ink); color: #ffffff; }
+
+.eyebrow { font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+h1 { font-size: 40px; font-weight: 900; line-height: 1.02; letter-spacing: -0.02em; }
+h2 { font-size: 22px; font-weight: 900; line-height: 1.15; letter-spacing: -0.01em; }
+h3 { font-size: 20px; font-weight: 800; line-height: 1.2; }
+p { margin: 0; }
+.soft { color: var(--ink-soft); }
+.small { font-size: 14px; }
+.num { font-variant-numeric: tabular-nums; }
+
+section { margin-top: 28px; display: flex; flex-direction: column; gap: 14px; }
+section:first-child { margin-top: 12px; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+.logbar { display: flex; gap: 8px; background: var(--bed); border-radius: 22px; padding: 8px; }
+.logbar input[type="text"] { flex: 1; min-width: 0; border: 0; background: none; padding: 0 12px; height: 48px; border-radius: 16px; }
+.logbar-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.logbar-row select { flex: 1 1 160px; }
+
+.card { background: var(--bed); border-radius: 26px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.goal { background: var(--g-bg); border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.goal-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.goal-title { background: none; border: 0; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 2px; min-width: 0; color: var(--ink); }
+.goal-title .open { font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--g-ink); }
+.goal-title .name { font-weight: 900; font-size: 26px; line-height: 1.1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.goal-title:hover .name { text-decoration: underline; text-underline-offset: 4px; }
+.ring { flex: none; }
+.ring text { font-family: var(--body); font-weight: 800; font-size: 15px; fill: var(--ink); }
+
+.track-row { display: flex; align-items: center; gap: 12px; }
+.track { position: relative; flex: 1; height: 10px; border-radius: 5px; background: #ffffff; overflow: hidden; }
+.track-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--g-strong); transition: width 0.4s ease; }
+.track-count { font-size: 14px; font-weight: 700; color: var(--g-ink); white-space: nowrap; }
+
+.next { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: #ffffff; border-radius: 20px; padding: 14px 14px 14px 18px; }
+.next-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.next-text b { font-weight: 800; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+.next .btn.primary { background: var(--g-strong); }
+
+.btn { border: 0; background: var(--bed); color: var(--ink); border-radius: 16px; padding: 0 20px; min-height: 46px; font-weight: 800; font-size: 16px; white-space: nowrap; }
+.btn:hover { filter: brightness(0.96); }
+.btn.primary { background: var(--signal); color: var(--signal-ink); }
+.btn.primary:hover { filter: brightness(1.25); }
+.btn.ghost { background: none; border: 2px dashed #b9bbd0; color: var(--ink-soft); border-radius: 22px; min-height: 54px; }
+.btn.wide { width: 100%; }
+.btn.danger { background: #fde3df; color: var(--stop); }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.link { background: none; border: 0; padding: 0; color: var(--ink-soft); font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: var(--ink); }
+
+label { font-size: 14px; font-weight: 700; color: var(--ink-soft); display: block; margin-bottom: 6px; }
+input[type="text"], textarea, select { width: 100%; background: var(--bed); border: 2px solid transparent; border-radius: 16px; padding: 12px 14px; font-weight: 600; }
+select { height: 48px; padding: 0 12px; }
+input[type="text"]:focus, textarea:focus, select:focus { border-color: var(--ink); outline: none; }
+.card input[type="text"], .card textarea, .card select { background: #ffffff; }
+textarea { resize: vertical; min-height: 84px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row > .grow { flex: 1 1 180px; min-width: 0; }
+::placeholder { color: var(--ink-soft); opacity: 0.75; }
+
+.steps { list-style: none; margin: 0; padding: 6px 20px; gap: 0; }
+.step { display: flex; gap: 12px; align-items: flex-start; padding: 13px 0; border-bottom: 2px solid #ffffff; }
+.step:last-child { border-bottom: 0; }
+.step input[type="checkbox"] { appearance: none; flex: none; width: 26px; height: 26px; margin: 0; border: 2.5px solid var(--ink); border-radius: 50%; background: #ffffff; cursor: pointer; }
+.step input[type="checkbox"]:checked { background: var(--g-strong); border-color: var(--g-strong); }
+.step input[type="checkbox"]:checked::after { content: ""; display: block; width: 6px; height: 11px; margin: 3px 0 0 8px; border: solid #ffffff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.step-text { flex: 1; overflow-wrap: anywhere; font-weight: 700; padding-top: 1px; }
+.step.done .step-text { color: var(--ink-soft); text-decoration: line-through; font-weight: 600; }
+.x { background: none; border: 0; color: var(--ink-soft); padding: 0 6px; font-size: 22px; line-height: 1.1; }
+.x:hover { color: var(--stop); }
+
+.sugg { display: flex; flex-direction: column; gap: 8px; }
+.sugg-item { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--bed); border-radius: 20px; padding: 12px 12px 12px 18px; font-weight: 700; }
+.sugg-item span { overflow-wrap: anywhere; }
+.sugg-item .btn { background: var(--ink); color: #ffffff; }
+
+.trail-card { background: #d7ecff; border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 8px; border: 0; text-align: left; width: 100%; color: var(--ink); }
+.trail-card .big { font-weight: 900; font-size: 44px; line-height: 1; color: #14508c; }
+.trail-card .line { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; color: #1f4468; }
+
+.trail { display: flex; flex-direction: column; gap: 14px; }
+.day { background: var(--bed); border-radius: 26px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.entry { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.entry-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.entry-body b { font-weight: 800; overflow-wrap: anywhere; }
+.tag { align-self: flex-start; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--g-strong); }
+.tag.none { color: var(--ink-soft); }
+
+.status { font-size: 13px; color: var(--ink-soft); text-align: center; min-height: 18px; margin-top: 28px; }
+.status.bad { color: var(--stop); }
+.note { background: #fff3c9; border-radius: 18px; padding: 12px 16px; color: #5a4a12; font-size: 14px; }
+.empty { background: var(--g-bg); border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.empty input[type="text"], .empty textarea { background: #ffffff; }
+
+
+/* stats, path, stage */
+.stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: flex; align-items: center; gap: 8px; background: var(--bed); border-radius: 999px; padding: 8px 14px; font-weight: 800; font-size: 15px; }
+.chip.hot { background: #ffe1bd; color: #7a3300; }
+.chip svg { flex: none; }
+.lvl { flex: 1 1 140px; display: flex; align-items: center; gap: 10px; background: var(--bed); border-radius: 999px; padding: 8px 14px; font-weight: 800; font-size: 15px; }
+.lvl-bar { flex: 1; height: 8px; border-radius: 4px; background: #ffffff; overflow: hidden; }
+.lvl-bar i { display: block; height: 8px; border-radius: 4px; background: var(--ink); }
+.goal-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.gchip { border: 0; border-radius: 999px; padding: 9px 16px; font-weight: 800; font-size: 15px; background: var(--bed); color: var(--ink); }
+.gchip[aria-pressed="true"] { background: var(--g-strong); color: #ffffff; }
+.banner { background: var(--g-bg); border-radius: 24px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.banner .name { font-weight: 900; font-size: 24px; line-height: 1.1; overflow-wrap: anywhere; }
+.banner .sub { font-size: 14px; font-weight: 700; color: var(--g-ink); }
+.path { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 14px 0 6px; }
+.node-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; transform: translateX(var(--dx, 0px)); }
+.node { width: 72px; height: 72px; border-radius: 50%; border: 0; display: grid; place-items: center; background: #e6e7f0; box-shadow: 0 6px 0 #c9cbdb; color: #8b8da6; transition: transform 0.08s, box-shadow 0.08s; }
+.node.done { background: var(--g-strong); box-shadow: 0 6px 0 var(--g-ink); color: #ffffff; }
+.node.current { width: 88px; height: 88px; background: var(--g-strong); color: #ffffff; box-shadow: 0 8px 0 var(--g-ink), 0 0 0 9px var(--g-bg); }
+.node.flag { border-radius: 22px; background: var(--g-bg); color: var(--g-ink); box-shadow: 0 6px 0 var(--g-ink); }
+.node.add { background: #ffffff; border: 3px dashed #b9bbd0; box-shadow: none; color: var(--ink-soft); }
+.node:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--g-ink); }
+.node-label { font-size: 14px; font-weight: 700; max-width: 200px; text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
+.node-label.muted { color: var(--ink-soft); }
+.start-pill { background: #ffffff; border: 2px solid var(--rail); color: var(--g-strong); font-weight: 900; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; padding: 6px 14px; border-radius: 12px; animation: bob 1.4s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.stage { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; margin-top: 36px; }
+.stage .big { font-weight: 900; font-size: 32px; line-height: 1.1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.stage .btn.wide { min-height: 58px; border-radius: 22px; font-size: 18px; }
+.stage .go { background: var(--g-strong); color: #ffffff; box-shadow: 0 6px 0 var(--g-ink); }
+.stage .go:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--g-ink); }
+.burst { position: relative; width: 150px; height: 150px; display: grid; place-items: center; }
+.burst .core { width: 110px; height: 110px; border-radius: 50%; background: var(--g-strong); color: #ffffff; display: grid; place-items: center; animation: pop 0.5s cubic-bezier(.2,1.6,.4,1) both; }
+.burst .dot { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; animation: fly 0.8s ease-out both; }
+@keyframes pop { from { transform: scale(0.2); } to { transform: scale(1); } }
+@keyframes fly { from { transform: rotate(var(--a)) translateY(-40px) scale(1); opacity: 1; } to { transform: rotate(var(--a)) translateY(-120px) scale(0.3); opacity: 0; } }
+.rewards { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.reward { border-radius: 20px; padding: 12px 18px; font-weight: 900; font-size: 18px; background: var(--bed); }
+.reward.hot { background: #ffe1bd; color: #7a3300; }
+.reward small { display: block; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+.pick { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.pick .btn { min-height: 56px; border-radius: 20px; text-align: left; white-space: normal; }
+@media (prefers-reduced-motion: reduce) { .start-pill, .burst .core, .burst .dot { animation: none; } .burst .dot { display: none; } }
+.inp { width: 100%; background: var(--bed); border: 2px solid transparent; border-radius: 16px; padding: 13px 14px; font-weight: 600; }
+.inp:focus { border-color: var(--ink); outline: none; }
+.field { width: 100%; text-align: left; }
+.acct { background: #fff3c9; border-radius: 22px; padding: 16px 18px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; color: #5a4a12; font-weight: 700; }
+.acct .btn { background: #1d1d33; color: #ffffff; }
+@media (prefers-reduced-motion: reduce) { .track-fill { transition: none; } }
+@media (max-width: 380px) { h1 { font-size: 34px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand-row">
+      <div class="brand">Retrack</div>
+      <nav class="tabs" aria-label="Screens">
+        <button class="tab" id="tab-home" type="button">Today</button>
+        <button class="tab" id="tab-trail" type="button">Trail</button>
+      </nav>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="app"></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  "use strict";
+  var MAX_GOALS = 3;
+  var LS_KEY = "retrack-v1";
+
+  // ---------- state ----------
+  var state = { v: 1, onboarded: false, promise: null, goals: [], trail: [] };
+  var ui = { adding: false, confirmDelete: null, sugg: {}, status: "", statusBad: false, deviceOnly: false, focus: null, canInstall: false, loading: false, ob: { step: 0, goal: null }, overlay: null, goalIdx: 0, askedAuth: false, email: "", iosHint: false };
+  var docRef = null, sample = null;
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function dayKey(t) {
+    var d = new Date(t);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function normalize(s) {
+    s = s && typeof s === "object" ? s : {};
+    return {
+      v: 1,
+      onboarded: !!s.onboarded,
+      promise: typeof s.promise === "string" ? s.promise : null,
+      goals: Array.isArray(s.goals) ? s.goals.map(function (g) {
+        return { id: String(g.id), title: String(g.title || ""), why: String(g.why || ""), created: g.created || Date.now(),
+          steps: Array.isArray(g.steps) ? g.steps.map(function (st) {
+            return { id: String(st.id), text: String(st.text || ""), done: !!st.done };
+          }) : [] };
+      }) : [],
+      trail: Array.isArray(s.trail) ? s.trail.map(function (e) {
+        return { id: String(e.id), t: Number(e.t) || Date.now(), text: String(e.text || ""), goalId: e.goalId || null, stepId: e.stepId || null };
+      }) : []
+    };
+  }
+  function goalById(id) { return state.goals.find(function (g) { return g.id === id; }); }
+  function progress(g) {
+    var total = g.steps.length, done = g.steps.filter(function (s) { return s.done; }).length;
+    return { total: total, done: done, pct: total ? Math.round(done / total * 100) : 0 };
+  }
+  function nextStep(g) { return g.steps.find(function (s) { return !s.done; }) || null; }
+
+  // ---------- saving ----------
+  var saving = false, dirty = false;
+  function cacheLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
+  function readLocal() { try { var r = localStorage.getItem(LS_KEY); return r ? normalize(JSON.parse(r)) : null; } catch (e) { return null; } }
+  function setStatus(text, bad) {
+    ui.status = text; ui.statusBad = !!bad;
+    var el = document.getElementById("status");
+    if (el) { el.textContent = text; el.className = "status" + (bad ? " bad" : ""); }
+  }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function flush() {
+    if (saving) return;
+    saving = true;
+    while (dirty) {
+      dirty = false;
+      var body = clone(state);
+      try {
+        await docRef.set(body);
+        setStatus("Saved");
+      } catch (e) {
+        if (e && e.code === "unavailable") {
+          try { await wait(600 + Math.random() * 600); await docRef.set(body); setStatus("Saved"); continue; } catch (e2) { e = e2; }
+        }
+        setStatus(e && e.code === "invalid_argument"
+          ? "Your access to this page is view-only, so changes stay on this device."
+          : "Could not save to your account. Changes are kept on this device for now.", true);
+        break;
+      }
+    }
+    saving = false;
+  }
+  function commit() {
+    cacheLocal();
+    if (docRef) { dirty = true; setStatus("Saving"); flush(); }
+    render();
+  }
+
+  // ---------- actions ----------
+  function addGoal(title, why) {
+    title = title.trim(); if (!title || state.goals.length >= MAX_GOALS) return;
+    var g = { id: "g" + uid(), title: title, why: why.trim(), created: Date.now(), steps: [] };
+    state.goals.push(g); ui.adding = false; ui.goalIdx = state.goals.length - 1; commit(); go("goal-" + g.id);
+  }
+  function addStep(g, text) {
+    text = text.trim(); if (!text) return;
+    g.steps.push({ id: "s" + uid(), text: text, done: false });
+  }
+  function toggleStep(g, st) {
+    st.done = !st.done;
+    if (st.done) {
+      state.trail.push({ id: "t" + uid(), t: Date.now(), text: "Finished: " + st.text, goalId: g.id, stepId: st.id });
+    } else {
+      state.trail = state.trail.filter(function (e) { return e.stepId !== st.id; });
+    }
+    commit();
+  }
+  function logMove(text, goalId) {
+    text = text.trim(); if (!text) return;
+    state.trail.push({ id: "t" + uid(), t: Date.now(), text: text, goalId: goalId || null, stepId: null });
+    commit();
+  }
+
+  // ---------- suggestions ----------
+  function parseSuggestions(text) {
+    return String(text || "").split(/\r?\n/)
+      .map(function (l) { return l.replace(/^[\s\-\*•\d\.\)]+/, "").replace(/\*\*/g, "").trim(); })
+      .filter(function (l) { return l.length >= 4 && l.length <= 160; })
+      .slice(0, 5);
+  }
+  async function suggest(g) {
+    if (!sample) return;
+    ui.sugg[g.id] = { loading: true, items: [], error: "" }; render();
+    var done = g.steps.filter(function (s) { return s.done; }).map(function (s) { return "- " + s.text; }).join("\n") || "(none yet)";
+    var open = g.steps.filter(function (s) { return !s.done; }).map(function (s) { return "- " + s.text; }).join("\n") || "(none)";
+    var recent = state.trail.filter(function (e) { return e.goalId === g.id && !e.stepId; }).slice(-8)
+      .map(function (e) { return "- " + e.text; }).join("\n") || "(none)";
+    var prompt =
+      "You help one person make steady progress on a life goal in the evenings after work.\n\n" +
+      "Goal: " + g.title + "\n" +
+      "Why it matters to them and their situation: " + (g.why || "(not given)") + "\n\n" +
+      "Steps already done:\n" + done + "\n\nSteps already planned:\n" + open + "\n\nOther things they logged:\n" + recent + "\n\n" +
+      "Suggest exactly 4 next steps that move this goal forward from where they are now. Each step must be concrete, " +
+      "doable in one evening (about an hour or less), and not repeat anything above. Start each with a verb. " +
+      "Do not invent specific facts such as deadlines, fees or entry requirements; if those matter, make the step about finding them out from the official source.\n\n" +
+      "Reply with the 4 steps only, one per line, no numbering, no extra text, each under 18 words.";
+    try {
+      var res = await sample(prompt, { modelTier: "default" });
+      var items = parseSuggestions(res && res.text);
+      ui.sugg[g.id] = { loading: false, items: items, error: items.length ? "" : "No suggestions came back. Try again." };
+    } catch (e) {
+      var msg = "Suggestions are not available right now. Try again in a bit.";
+      if (e && e.code === "rate_limited") msg = "Too many requests just now. Wait a minute and try again.";
+      if (e && e.code === "not_granted") { sample = null; msg = "Suggestions are turned off for this page."; }
+      ui.sugg[g.id] = { loading: false, items: [], error: msg };
+    }
+    render();
+  }
+
+  // ---------- dom helper ----------
+  function h(tag, attrs) {
+    var el = document.createElement(tag), k;
+    attrs = attrs || {};
+    for (k in attrs) {
+      if (attrs[k] == null || attrs[k] === false) continue;
+      if (k === "class") el.className = attrs[k];
+      else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), attrs[k]);
+      else if (k === "value") el.value = attrs[k];
+      else if (k === "checked") el.checked = !!attrs[k];
+      else el.setAttribute(k, attrs[k] === true ? "" : attrs[k]);
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) c.forEach(function (x) { if (x) el.appendChild(x.nodeType ? x : document.createTextNode(String(x))); });
+      else el.appendChild(c.nodeType ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  }
+  function track(g) {
+    var p = progress(g);
+    return h("div", { class: "track-row" },
+      h("div", { class: "track", role: "img", "aria-label": p.done + " of " + p.total + " steps done" },
+        h("div", { class: "track-fill", style: "width:" + p.pct + "%", "data-zero": p.pct === 0 ? "1" : null })),
+      h("div", { class: "track-count num" }, p.total ? p.done + " / " + p.total + " steps" : "No steps yet"));
+  }
+
+  var PAL = [
+    { bg: "#ffd9c9", strong: "#c9431c", ink: "#6b3a26" },
+    { bg: "#d9f2dc", strong: "#1f7a3d", ink: "#24512f" },
+    { bg: "#e6dcff", strong: "#6741c9", ink: "#43307a" }
+  ];
+  function gstyle(g) {
+    var i = Math.max(0, state.goals.indexOf(g)) % PAL.length, c = PAL[i];
+    return "--g-bg:" + c.bg + ";--g-strong:" + c.strong + ";--g-ink:" + c.ink;
+  }
+  function svg(tag, attrs) {
+    var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+  function ring(g) {
+    var p = progress(g), C = 2 * Math.PI * 26, on = C * p.pct / 100;
+    var s = svg("svg", { class: "ring", width: "68", height: "68", viewBox: "0 0 64 64", role: "img", "aria-label": p.done + " of " + p.total + " steps done" });
+    s.appendChild(svg("circle", { cx: "32", cy: "32", r: "26", fill: "none", stroke: "#ffffff", "stroke-width": "8" }));
+    if (p.pct > 0) s.appendChild(svg("circle", { cx: "32", cy: "32", r: "26", fill: "none", stroke: "var(--g-strong)", "stroke-width": "8", "stroke-linecap": "round", "stroke-dasharray": on.toFixed(1) + " " + C.toFixed(1), transform: "rotate(-90 32 32)" }));
+    var t = svg("text", { x: "32", y: "37", "text-anchor": "middle" });
+    t.textContent = p.total ? p.done + "/" + p.total : "0";
+    s.appendChild(t);
+    return s;
+  }
+
+  // ---------- streak, xp ----------
+  var MILESTONES = [3, 7, 14, 30, 50, 100, 200, 365];
+  function xpTotal() { return state.trail.reduce(function (n, e) { return n + (e.stepId ? 50 : 20); }, 0); }
+  function level() { var x = xpTotal(); return { n: Math.floor(x / 200) + 1, into: x % 200, xp: x }; }
+  function streakFrom(days, now) {
+    // days: object of dayKey -> true. One rest day is forgiven per 7 days.
+    var DAY = 86400000, noon = new Date(now); noon.setHours(12, 0, 0, 0);
+    var t = noon.getTime(), has = function (x) { return !!days[dayKey(x)]; };
+    var doneToday = has(t), count = 0, since = 6, rest = false;
+    if (!doneToday) t -= DAY;
+    for (var i = 0; i < 4000; i++) {
+      if (has(t)) { count++; since++; t -= DAY; }
+      else if (since >= 6 && has(t - DAY)) { since = 0; rest = true; t -= DAY; }
+      else break;
+    }
+    return { count: count, doneToday: doneToday, usedRest: rest };
+  }
+  function streak() {
+    var days = {}; state.trail.forEach(function (e) { days[dayKey(e.t)] = true; });
+    return streakFrom(days, Date.now());
+  }
+  var LINES = ["Small step. Real distance.", "Logged. Nobody can take that back.", "That is how it gets done.", "One more behind you.", "Today counted.", "You showed up. Again.", "Further than yesterday."];
+  function icon(name, size) {
+    var d = {
+      check: "M5 13l5 5L20 7",
+      flame: "M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z",
+      flag: "M6 21V4m0 1h11l-2.5 4L17 13H6",
+      plus: "M12 5v14M5 12h14",
+      star: "M12 4l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8z"
+    }[name];
+    var s = svg("svg", { width: size || 30, height: size || 30, viewBox: "0 0 24 24", fill: name === "flame" || name === "star" ? "currentColor" : "none", stroke: "currentColor", "stroke-width": name === "flame" || name === "star" ? "0" : "3", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" });
+    s.appendChild(svg("path", { d: d }));
+    return s;
+  }
+  function celebrate(g, xp, title, before) {
+    var after = streak().count;
+    ui.overlay = { type: "celebrate", goalId: g ? g.id : null, xp: xp, title: title,
+      streak: after, grew: after > before, milestone: after > before && MILESTONES.indexOf(after) >= 0,
+      line: LINES[Math.floor(Math.random() * LINES.length)] };
+  }
+  function viewOverlay() {
+    var o = ui.overlay, g = o.goalId ? goalById(o.goalId) : null, gs = g ? gstyle(g) : "";
+    var close = function () { ui.overlay = null; render(); window.scrollTo(0, 0); };
+    if (o.type === "auth") {
+      var up = o.mode === "up";
+      var em = h("input", { class: "inp", type: "email", id: "auth-email", autocomplete: "email", placeholder: "you@example.com", value: o.email || "" });
+      var pw = h("input", { class: "inp", type: "password", id: "auth-pass", autocomplete: up ? "new-password" : "current-password", minlength: "6", placeholder: up ? "At least 6 characters" : "" });
+      return [h("form", { class: "stage", style: "--g-strong:#1d1d33;--g-ink:#000000", onsubmit: function (ev) {
+        ev.preventDefault(); if (o.busy) return;
+        if (!em.value.trim()) { em.focus(); return; } if (pw.value.length < 6) { pw.focus(); return; }
+        doAuth(o.mode, em.value.trim(), pw.value);
+      } },
+        h("div", { class: "eyebrow" }, up ? "Free account" : "Welcome back"),
+        h("div", { class: "big" }, up ? (o.pitch ? "Save your streak" : "Save your progress") : "Sign in"),
+        h("p", { class: "soft" }, up ? "Keep your goals, streak and trail safe, and pick up on any device." : "Your goals, streak and trail will load on this device."),
+        h("div", { class: "field" }, h("label", { for: "auth-email" }, "Email"), em),
+        h("div", { class: "field" }, h("label", { for: "auth-pass" }, "Password"), pw),
+        o.msg ? h("p", { class: "note", role: "alert" }, o.msg) : null,
+        h("button", { class: "btn primary wide", type: "submit", id: "auth-submit", disabled: o.busy }, o.busy ? "One moment" : (up ? "Create account" : "Sign in")),
+        h("button", { class: "link", type: "button", id: "auth-switch", onclick: function () { o.mode = up ? "in" : "up"; o.msg = ""; o.email = em.value; ui.focus = "auth-email"; render(); } }, up ? "I already have an account" : "Create a new account"),
+        h("button", { class: "link", type: "button", id: "auth-skip", onclick: close }, "Not now"))];
+    }
+    if (o.type === "focus") {
+      var st = g && g.steps.find(function (x) { return x.id === o.stepId; });
+      if (!st) { ui.overlay = null; return viewHome(); }
+      return [h("section", { class: "stage", style: gs },
+        h("div", { class: "eyebrow" }, g.title),
+        h("div", { class: "big" }, st.text),
+        h("p", { class: "soft" }, "Go do it. Come back and tap the button when it is done."),
+        h("button", { class: "btn wide go", type: "button", id: "did-it", onclick: function () {
+          var before = streak().count; ui.overlay = null; st.done = false;
+          st.done = true;
+          state.trail.push({ id: "t" + uid(), t: Date.now(), text: "Finished: " + st.text, goalId: g.id, stepId: st.id });
+          celebrate(g, 50, "Step done", before); commit(); window.scrollTo(0, 0);
+        } }, "I did it"),
+        h("button", { class: "link", type: "button", onclick: close }, "Not yet"))];
+    }
+    if (o.type === "checkin") {
+      if (o.step === 0) {
+        var inp = h("input", { type: "text", id: "ci-text", maxlength: "200", placeholder: "Emailed the admissions office", autocomplete: "off", "aria-label": "What you did" });
+        inp.value = o.text || "";
+        return [h("form", { class: "stage", onsubmit: function (ev) {
+          ev.preventDefault(); if (!inp.value.trim()) { inp.focus(); return; }
+          o.text = inp.value.trim();
+          if (!state.goals.length) { var b = streak().count; logQuiet(o.text, null); celebrate(null, 20, "Logged", b); commit(); return; }
+          o.step = 1; render();
+        } },
+          h("div", { class: "eyebrow" }, "Check in"),
+          h("div", { class: "big" }, "What did you do today?"),
+          h("p", { class: "soft" }, "Anything that moved you forward, even a little."),
+          inp,
+          h("button", { class: "btn primary wide", type: "submit" }, "Next"),
+          h("button", { class: "link", type: "button", onclick: close }, "Cancel"))];
+      }
+      var pick = h("div", { class: "pick" });
+      state.goals.concat([null]).forEach(function (gg) {
+        pick.appendChild(h("button", { class: "btn", type: "button", style: gg ? gstyle(gg) + ";background:var(--g-bg)" : null, onclick: function () {
+          var b = streak().count; logQuiet(o.text, gg ? gg.id : null); celebrate(gg, 20, "Logged", b); commit(); window.scrollTo(0, 0);
+        } }, gg ? gg.title : "Something else"));
+      });
+      return [h("section", { class: "stage" },
+        h("div", { class: "eyebrow" }, "Check in"),
+        h("div", { class: "big" }, "What was it for?"),
+        pick,
+        h("button", { class: "link", type: "button", onclick: function () { o.step = 0; ui.focus = "ci-text"; render(); } }, "Back"))];
+    }
+    if (o.type === "promise") {
+      return [h("section", { class: "stage", style: gs || "--g-strong:#1d1d33;--g-ink:#000000" },
+        h("div", { class: "burst" }, h("div", { class: "core", style: "background:#ffe1bd;color:#c9431c" }, icon("flame", 60))),
+        h("div", { class: "big" }, "Same again tomorrow?"),
+        h("p", { class: "soft" }, "Decide now, so tomorrow is already settled."),
+        h("button", { class: "btn primary wide", type: "button", id: "promise-yes", onclick: function () {
+          state.promise = dayKey(Date.now() + 86400000); afterWin(); commit(); window.scrollTo(0, 0);
+        } }, "I'll be back tomorrow"),
+        h("button", { class: "link", type: "button", id: "promise-no", onclick: function () { afterWin(); render(); window.scrollTo(0, 0); } }, "Not sure yet"))];
+    }
+    // celebrate
+    var burst = h("div", { class: "burst" });
+    var cols = ["#f2a03d", "#6741c9", "#1f7a3d", "#c9431c", "#1a63b0"];
+    for (var i = 0; i < 12; i++) burst.appendChild(h("span", { class: "dot", style: "--a:" + (i * 30) + "deg;background:" + cols[i % cols.length] + ";animation-delay:" + (i % 3) * 0.05 + "s" }));
+    burst.appendChild(h("div", { class: "core" }, icon("check", 56)));
+    var rewards = h("div", { class: "rewards" }, h("div", { class: "reward" }, h("small", {}, "Earned"), "+" + o.xp + " XP"));
+    if (o.streak > 0) rewards.appendChild(h("div", { class: "reward hot" }, h("small", {}, o.grew ? "Streak up" : "Streak"), o.streak + (o.streak === 1 ? " day" : " days")));
+    return [h("section", { class: "stage", style: gs || "--g-strong:#1d1d33;--g-ink:#000000" },
+      burst,
+      h("div", { class: "big" }, o.milestone ? o.streak + " days in a row" : o.title),
+      h("p", { class: "soft" }, o.milestone ? "That is a real streak now. Protect it." : o.line),
+      rewards,
+      h("button", { class: "btn primary wide", type: "button", id: "continue", onclick: function () {
+        if (state.promise !== dayKey(Date.now() + 86400000)) { ui.overlay = { type: "promise", goalId: o.goalId }; render(); window.scrollTo(0, 0); }
+        else close();
+      } }, "Continue"))];
+  }
+  function logQuiet(text, goalId) {
+    state.trail.push({ id: "t" + uid(), t: Date.now(), text: text, goalId: goalId || null, stepId: null });
+  }
+
+  // ---------- routing ----------
+  function route() {
+    var r = (location.hash || "").replace(/^#/, "");
+    if (r === "trail") return { view: "trail" };
+    if (r.indexOf("goal-") === 0 && goalById(r.slice(5))) return { view: "goal", goal: goalById(r.slice(5)) };
+    return { view: "home" };
+  }
+  function go(name) {
+    if (("#" + name) === location.hash) render(); else location.hash = name;
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- views ----------
+  function homeLine(sk) {
+    var today = dayKey(Date.now()), tomorrow = dayKey(Date.now() + 86400000);
+    if (sk.doneToday) return "Today is counted." + (state.promise === tomorrow ? " Tomorrow is already promised." : " Anything more is a bonus.");
+    if (state.promise === today) return "You said you would be back today. One thing keeps your word" + (sk.count ? " and your " + sk.count + " day streak." : ".");
+    if (sk.count) return "Do one thing today to keep your " + sk.count + " day streak alive." + (sk.usedRest ? " Your rest day this week is used." : "");
+    return "Do one thing today to start a streak.";
+  }
+  function viewHome() {
+    var out = [], sk = streak(), lv = level();
+    out.push(h("section", {},
+      h("div", { class: "stats" },
+        h("div", { class: "chip" + (sk.doneToday ? " hot" : "") }, icon("flame", 22),
+          sk.count ? sk.count + (sk.count === 1 ? " day streak" : " day streak") : "No streak yet"),
+        h("div", { class: "lvl" }, h("span", {}, "Level " + lv.n), h("div", { class: "lvl-bar", role: "img", "aria-label": lv.into + " of 200 XP to the next level" }, h("i", { style: "width:" + (lv.into / 2) + "%" })), h("span", { class: "num soft" }, lv.xp + " XP"))),
+      h("p", { class: "soft small" }, homeLine(sk))));
+
+    if (sb && !userId) out.push(h("div", { class: "acct", style: "margin-top:14px" }, h("span", {}, "Your progress is only on this phone."),
+      h("button", { class: "btn", type: "button", id: "acct-btn", onclick: function () { ui.overlay = { type: "auth", mode: "up" }; ui.focus = "auth-email"; render(); window.scrollTo(0, 0); } }, "Save it free")));
+
+    if (ui.goalIdx >= state.goals.length) ui.goalIdx = 0;
+    var g = state.goals[ui.goalIdx];
+    var sec = h("section", {});
+    if (state.goals.length > 1 || (state.goals.length && state.goals.length < MAX_GOALS)) {
+      var chips = h("div", { class: "goal-chips" });
+      state.goals.forEach(function (gg, i) {
+        chips.appendChild(h("button", { class: "gchip", type: "button", style: gstyle(gg), "aria-pressed": i === ui.goalIdx ? "true" : "false", onclick: function () { ui.goalIdx = i; ui.adding = false; render(); } }, gg.title));
+      });
+      if (state.goals.length < MAX_GOALS) chips.appendChild(h("button", { class: "gchip", type: "button", "aria-pressed": "false", onclick: function () { ui.adding = true; ui.focus = "new-goal-title"; render(); } }, "+ New goal"));
+      sec.appendChild(chips);
+    }
+    if (ui.adding || !g) { sec.appendChild(formAddGoal()); out.push(sec); homeFooter(out); return out; }
+
+    var p = progress(g);
+    sec.appendChild(h("div", { class: "banner", style: gstyle(g) },
+      h("div", {}, h("div", { class: "sub" }, p.total ? p.done + " of " + p.total + " steps done" : "No steps yet"), h("div", { class: "name" }, g.title)),
+      h("button", { class: "btn", type: "button", style: "background:#ffffff", onclick: function () { go("goal-" + g.id); } }, "Edit")));
+
+    var DX = [0, 44, 64, 44, 0, -44, -64, -44], path = h("div", { class: "path", style: gstyle(g) });
+    var cur = nextStep(g), k = 0;
+    g.steps.forEach(function (st) {
+      var isCur = cur && st.id === cur.id;
+      var btn = h("button", { class: "node" + (st.done ? " done" : isCur ? " current" : ""), type: "button", "aria-label": (st.done ? "Done: " : "Step: ") + st.text,
+        onclick: function () { if (!st.done) { ui.overlay = { type: "focus", goalId: g.id, stepId: st.id }; render(); window.scrollTo(0, 0); } } },
+        icon(st.done ? "check" : "star", isCur ? 38 : 30));
+      path.appendChild(h("div", { class: "node-wrap", style: "--dx:" + DX[k % DX.length] + "px" },
+        isCur ? h("div", { class: "start-pill" }, "Start") : null, btn,
+        h("div", { class: "node-label" + (st.done || !isCur ? " muted" : "") }, st.text)));
+      k++;
+    });
+    path.appendChild(h("div", { class: "node-wrap", style: "--dx:" + DX[k % DX.length] + "px" },
+      h("button", { class: "node add", type: "button", id: "add-step-node", "aria-label": "Add the next step", onclick: function () { go("goal-" + g.id); if (sample && !cur) suggest(g); else ui.focus = "new-step"; render(); } }, icon("plus", 28)),
+      h("div", { class: "node-label muted" }, cur ? "Add a step" : "What comes next?")));
+    k++;
+    path.appendChild(h("div", { class: "node-wrap", style: "--dx:" + DX[k % DX.length] + "px" },
+      h("div", { class: "node flag" }, icon("flag", 30)),
+      h("div", { class: "node-label" }, g.title)));
+    sec.appendChild(path);
+    out.push(sec);
+
+    out.push(h("section", {}, h("button", { class: "btn primary wide", type: "button", id: "checkin-btn", style: "min-height:56px;border-radius:22px", onclick: function () {
+      ui.overlay = { type: "checkin", step: 0, text: "" }; ui.focus = "ci-text"; render(); window.scrollTo(0, 0);
+    } }, "Did something else today? Check in")));
+
+    if (ui.canInstall) {
+      out.push(h("section", {}, h("button", { class: "btn wide", type: "button", id: "install-btn", style: "min-height:54px;border-radius:22px", onclick: function () {
+        try { if (installEvt) { installEvt.prompt(); installEvt = null; ui.canInstall = false; render(); } } catch (e) {}
+      } }, "Install Retrack as an app")));
+    }
+    homeFooter(out);
+    return out;
+  }
+  function homeFooter(out) {
+    if (ui.iosHint) out.push(h("p", { class: "note", style: "margin-top:20px" }, "Put Retrack on your home screen: tap the Share button in Safari, then Add to Home Screen."));
+    if (userId) out.push(h("p", { class: "soft small", style: "margin-top:24px;text-align:center" }, "Signed in as " + ui.email + ". ",
+      h("button", { class: "link", type: "button", id: "signout", onclick: signOut }, "Sign out")));
+    else if (sb) out.push(h("p", { class: "soft small", style: "margin-top:24px;text-align:center" }, "Already have an account? ",
+      h("button", { class: "link", type: "button", id: "signin-link", onclick: function () { ui.overlay = { type: "auth", mode: "in" }; ui.focus = "auth-email"; render(); window.scrollTo(0, 0); } }, "Sign in")));
+  }
+
+  function formAddGoal() {
+    var t = h("input", { type: "text", id: "new-goal-title", maxlength: "80", placeholder: "Become a nurse", autocomplete: "off" });
+    var w = h("textarea", { id: "new-goal-why", maxlength: "600", placeholder: "Why you want this, and where you are with it right now" });
+    return h("form", { class: "empty", style: (function(){var c=PAL[state.goals.length%PAL.length];return "--g-bg:"+c.bg;})(), onsubmit: function (ev) { ev.preventDefault(); if (!t.value.trim()) { t.focus(); return; } addGoal(t.value, w.value); } },
+      h("h3", {}, state.goals.length ? "New goal" : "Your first goal"),
+      h("div", {}, h("label", { for: "new-goal-title" }, "What do you want to reach?"), t),
+      h("div", {}, h("label", { for: "new-goal-why" }, "Why does it matter to you?"), w),
+      h("div", { class: "row" },
+        h("button", { class: "btn primary", type: "submit" }, "Add goal"),
+        state.goals.length ? h("button", { class: "btn ghost", type: "button", onclick: function () { ui.adding = false; render(); } }, "Cancel") : null));
+  }
+
+  function entryRow(e) {
+    var g = e.goalId ? goalById(e.goalId) : null;
+    return h("div", { class: "entry" },
+      h("div", { class: "entry-body" },
+        h("span", { class: "tag" + (g ? "" : " none"), style: g ? gstyle(g) : null }, g ? g.title : "Something else"),
+        h("b", {}, e.text)),
+      h("button", { class: "x", type: "button", "aria-label": "Remove this entry", title: "Remove", onclick: function () {
+        state.trail = state.trail.filter(function (x) { return x.id !== e.id; });
+        if (e.stepId) state.goals.forEach(function (gg) { gg.steps.forEach(function (s) { if (s.id === e.stepId) s.done = false; }); });
+        commit();
+      } }, "×"));
+  }
+
+  function viewGoal(g) {
+    var out = [];
+    var title = h("input", { type: "text", id: "goal-title", maxlength: "80", value: g.title });
+    title.addEventListener("change", function () { if (title.value.trim()) { g.title = title.value.trim(); commit(); } else title.value = g.title; });
+    var why = h("textarea", { id: "goal-why", maxlength: "600", placeholder: "Why you want this, and where you are with it right now" });
+    why.value = g.why;
+    why.addEventListener("change", function () { g.why = why.value.trim(); commit(); });
+
+    out.push(h("section", {},
+      h("div", {}, h("button", { class: "link", type: "button", onclick: function () { go("home"); } }, "Back to today")),
+      h("div", { class: "goal", style: gstyle(g) }, h("h1", {}, g.title), track(g))));
+
+    out.push(h("section", {},
+      h("div", {}, h("label", { for: "goal-title" }, "Goal"), title),
+      h("div", {}, h("label", { for: "goal-why" }, "Why it matters to you"), why)));
+
+    // steps
+    var stepsSec = h("section", {}, h("h2", {}, "Steps"));
+    if (g.steps.length) {
+      var ul = h("ul", { class: "steps card", style: gstyle(g) });
+      g.steps.forEach(function (st) {
+        var cb = h("input", { type: "checkbox", id: "step-" + st.id, checked: st.done, "aria-label": st.text });
+        cb.addEventListener("change", function () { toggleStep(g, st); });
+        ul.appendChild(h("li", { class: "step" + (st.done ? " done" : "") }, cb,
+          h("span", { class: "step-text" }, st.text),
+          h("button", { class: "x", type: "button", "aria-label": "Remove step", title: "Remove", onclick: function () {
+            g.steps = g.steps.filter(function (x) { return x.id !== st.id; }); commit();
+          } }, "×")));
+      });
+      stepsSec.appendChild(ul);
+    } else {
+      stepsSec.appendChild(h("p", { class: "soft small" }, "No steps yet. Add one small enough to do in an evening."));
+    }
+    var ns = h("input", { type: "text", id: "new-step", maxlength: "160", placeholder: "Add a step", autocomplete: "off", "aria-label": "New step" });
+    stepsSec.appendChild(h("form", { class: "row", onsubmit: function (ev) {
+      ev.preventDefault(); if (!ns.value.trim()) { ns.focus(); return; }
+      addStep(g, ns.value); ui.focus = "new-step"; commit();
+    } }, h("div", { class: "grow" }, ns), h("button", { class: "btn", type: "submit" }, "Add")));
+    out.push(stepsSec);
+
+    // suggestions
+    if (sample) {
+      var sg = ui.sugg[g.id] || { loading: false, items: [], error: "" };
+      var sec = h("section", {},
+        h("div", { class: "sec-head" }, h("h2", {}, "Not sure what's next?"),
+          h("button", { class: "btn", type: "button", id: "suggest-btn", disabled: sg.loading, onclick: function () { suggest(g); } },
+            sg.loading ? "Thinking" : (sg.items.length ? "Suggest again" : "Suggest next steps"))),
+        h("p", { class: "soft small" }, "Claude reads this goal, your why and what you've done, then offers a few steps. Add the ones you want. Check facts like dates and requirements with the official source."));
+      if (sg.error) sec.appendChild(h("p", { class: "note" }, sg.error));
+      if (sg.items.length) {
+        var box = h("div", { class: "sugg" });
+        sg.items.forEach(function (text, i) {
+          box.appendChild(h("div", { class: "sugg-item" }, h("span", {}, text),
+            h("button", { class: "btn", type: "button", onclick: function () {
+              addStep(g, text); sg.items.splice(i, 1); commit();
+            } }, "Add")));
+        });
+        sec.appendChild(box);
+      }
+      out.push(sec);
+    }
+
+    // remove
+    var del = h("section", {});
+    if (ui.confirmDelete === g.id) {
+      del.appendChild(h("div", { class: "card" },
+        h("p", {}, "Remove this goal and its steps? What you logged stays on your Trail."),
+        h("div", { class: "row" },
+          h("button", { class: "btn danger", type: "button", onclick: function () {
+            state.goals = state.goals.filter(function (x) { return x.id !== g.id; });
+            state.trail.forEach(function (e) { if (e.goalId === g.id) { e.text = e.text + " (" + g.title + ")"; e.goalId = null; e.stepId = null; } });
+            ui.confirmDelete = null; commit(); go("home");
+          } }, "Remove goal"),
+          h("button", { class: "btn ghost", type: "button", onclick: function () { ui.confirmDelete = null; render(); } }, "Keep it"))));
+    } else {
+      del.appendChild(h("div", {}, h("button", { class: "link", type: "button", onclick: function () { ui.confirmDelete = g.id; render(); } }, "Remove this goal")));
+    }
+    out.push(del);
+    return out;
+  }
+
+  function viewTrail() {
+    var out = [];
+    var entries = state.trail.slice().sort(function (a, b) { return b.t - a.t; });
+    var head = h("section", {}, h("div", { class: "eyebrow" }, "Your trail"));
+    if (!entries.length) {
+      head.appendChild(h("h1", {}, "Nothing here yet"));
+      head.appendChild(h("p", { class: "soft" }, "Every step you finish and everything you log lands here, newest first. It only ever gets longer."));
+      head.appendChild(h("div", {}, h("button", { class: "btn primary", type: "button", onclick: function () { go("home"); } }, "Log the first one")));
+      return [head];
+    }
+    var first = entries[entries.length - 1];
+    head.appendChild(h("h1", { class: "num" }, entries.length + (entries.length === 1 ? " move" : " moves") + " since " +
+      new Date(first.t).toLocaleDateString(undefined, { day: "numeric", month: "long" })));
+    var skk = streak();
+    if (skk.count) head.appendChild(h("div", { class: "stats" }, h("div", { class: "chip" + (skk.doneToday ? " hot" : "") }, icon("flame", 22), skk.count + " day streak"), h("div", { class: "chip" }, "Level " + level().n + ", " + level().xp + " XP")));
+    out.push(head);
+
+    var todayK = dayKey(Date.now()), yestK = dayKey(Date.now() - 86400000);
+    var trail = h("div", { class: "trail" }), cur = null, curKey = "";
+    entries.forEach(function (e) {
+      var k = dayKey(e.t);
+      if (k !== curKey) {
+        curKey = k;
+        var label = k === todayK ? "Today" : k === yestK ? "Yesterday" :
+          new Date(e.t).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+        cur = h("div", { class: "day" }, h("h3", {}, label));
+        trail.appendChild(cur);
+      }
+      cur.appendChild(entryRow(e));
+    });
+    out.push(h("section", {}, trail));
+    return out;
+  }
+
+  // ---------- onboarding ----------
+  function needsOnboarding() { return !state.onboarded && !state.goals.length && !state.trail.length; }
+  function obGoal() {
+    if (!ui.ob.goal) ui.ob.goal = { id: "g" + uid(), title: "", why: "", created: Date.now(), steps: [] };
+    return ui.ob.goal;
+  }
+  function obGo(n, focus) { ui.ob.step = n; ui.focus = focus || null; render(); window.scrollTo(0, 0); }
+  function obFinish(skip) {
+    var g = ui.ob.goal;
+    state.onboarded = true;
+    if (!skip && g && g.title) { state.goals.push(g); }
+    ui.ob = { step: 0, goal: null };
+    commit(); go("home");
+  }
+  function viewOnboarding() {
+    var st = ui.ob.step, g = obGoal(), sec;
+    var back = function (n, f) { return h("button", { class: "link", type: "button", onclick: function () { obGo(n, f); } }, "Back"); };
+    if (st === 0) {
+      sec = h("section", { style: "gap:20px" },
+        h("div", { class: "eyebrow" }, "Welcome to Retrack"),
+        h("h1", {}, "Take back your life."),
+        h("p", {}, "Retrack keeps you moving toward something that matters to you, one evening at a time."),
+        h("div", { class: "card" },
+          h("div", {}, h("h3", {}, "Pick a goal"), h("p", { class: "soft" }, "Something you want to reach, and why.")),
+          h("div", {}, h("h3", {}, "Take small steps"), h("p", { class: "soft" }, "Each one small enough to do after work.")),
+          h("div", {}, h("h3", {}, "Watch your trail grow"), h("p", { class: "soft" }, "Everything you do is kept as proof you are moving."))),
+        h("button", { class: "btn primary wide", type: "button", id: "ob-start", style: "min-height:54px;border-radius:22px", onclick: function () { obGo(1, "ob-title"); } }, "Get started"),
+        h("div", { style: "text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center" },
+          sb ? h("button", { class: "link", type: "button", id: "ob-signin", onclick: function () { ui.overlay = { type: "auth", mode: "in" }; ui.focus = "auth-email"; render(); window.scrollTo(0, 0); } }, "I already have an account") : null,
+          h("button", { class: "link", type: "button", onclick: function () { obFinish(true); } }, "Skip setup")));
+      return [sec];
+    }
+    if (st === 1) {
+      var t = h("input", { type: "text", id: "ob-title", maxlength: "80", placeholder: "Become a nurse", autocomplete: "off", value: g.title });
+      sec = h("form", { style: "display:flex;flex-direction:column;gap:16px;margin-top:12px", onsubmit: function (ev) {
+        ev.preventDefault(); if (!t.value.trim()) { t.focus(); return; } g.title = t.value.trim(); obGo(2, "ob-why");
+      } },
+        h("div", { class: "eyebrow" }, "Step 1 of 3"),
+        h("h1", {}, "What do you want to reach?"),
+        h("p", { class: "soft" }, "Something big enough that getting there would change things. You can add two more later."),
+        h("div", {}, h("label", { for: "ob-title" }, "Your goal"), t),
+        h("button", { class: "btn primary wide", type: "submit", style: "min-height:54px;border-radius:22px" }, "Next"),
+        h("div", { style: "text-align:center" }, back(0)));
+      return [sec];
+    }
+    if (st === 2) {
+      var w = h("textarea", { id: "ob-why", maxlength: "600", placeholder: "Why you want this, and where you are with it right now" });
+      w.value = g.why;
+      sec = h("form", { style: "display:flex;flex-direction:column;gap:16px;margin-top:12px", onsubmit: function (ev) {
+        ev.preventDefault(); g.why = w.value.trim(); obGo(3, "ob-step");
+      } },
+        h("div", { class: "eyebrow" }, "Step 2 of 3"),
+        h("h1", {}, "Why does it matter to you?"),
+        h("p", { class: "soft" }, "Write it for yourself. On a flat day, this is what you will read. Say where you are with it now too."),
+        h("div", {}, h("label", { for: "ob-why" }, "Your why"), w),
+        h("button", { class: "btn primary wide", type: "submit", style: "min-height:54px;border-radius:22px" }, "Next"),
+        h("div", { style: "text-align:center" }, back(1, "ob-title")));
+      return [sec];
+    }
+    var ns = h("input", { type: "text", id: "ob-step", maxlength: "160", placeholder: "Find out the entry requirements", autocomplete: "off", "aria-label": "A first step" });
+    sec = h("section", { style: "gap:16px;margin-top:12px" },
+      h("div", { class: "eyebrow" }, "Step 3 of 3"),
+      h("h1", {}, "What is the first small step?"),
+      h("p", { class: "soft" }, "Small enough to do in one evening. Add one, or a few."));
+    if (g.steps.length) {
+      var ul = h("ul", { class: "steps card", style: gstyle(g) });
+      g.steps.forEach(function (x) {
+        ul.appendChild(h("li", { class: "step" }, h("span", { class: "step-text" }, x.text),
+          h("button", { class: "x", type: "button", "aria-label": "Remove step", onclick: function () {
+            g.steps = g.steps.filter(function (y) { return y.id !== x.id; }); render();
+          } }, "\u00d7")));
+      });
+      sec.appendChild(ul);
+    }
+    sec.appendChild(h("form", { class: "row", onsubmit: function (ev) {
+      ev.preventDefault(); if (!ns.value.trim()) { ns.focus(); return; }
+      addStep(g, ns.value); ui.focus = "ob-step"; render();
+    } }, h("div", { class: "grow" }, ns), h("button", { class: "btn", type: "submit" }, "Add")));
+    if (sample) {
+      var sg = ui.sugg[g.id] || { loading: false, items: [], error: "" };
+      sec.appendChild(h("button", { class: "btn wide", type: "button", id: "ob-suggest", disabled: sg.loading, onclick: function () { suggest(g); } },
+        sg.loading ? "Thinking" : (sg.items.length ? "Suggest again" : "Not sure? Suggest some steps")));
+      if (sg.error) sec.appendChild(h("p", { class: "note" }, sg.error));
+      if (sg.items.length) {
+        var box = h("div", { class: "sugg" });
+        sg.items.forEach(function (text, i) {
+          box.appendChild(h("div", { class: "sugg-item" }, h("span", {}, text),
+            h("button", { class: "btn", type: "button", onclick: function () { addStep(g, text); sg.items.splice(i, 1); render(); } }, "Add")));
+        });
+        sec.appendChild(box);
+      }
+    }
+    sec.appendChild(h("button", { class: "btn primary wide", type: "button", id: "ob-finish", style: "min-height:54px;border-radius:22px", onclick: function () { obFinish(false); } },
+      g.steps.length ? "Start tracking" : "Skip this and start"));
+    sec.appendChild(h("div", { style: "text-align:center" }, back(2, "ob-why")));
+    return [sec];
+  }
+
+  function render() {
+    var r = route(), app = document.getElementById("app");
+    document.getElementById("tab-home").setAttribute("aria-current", r.view !== "trail" ? "page" : "false");
+    document.getElementById("tab-trail").setAttribute("aria-current", r.view === "trail" ? "page" : "false");
+    var onb = needsOnboarding(), nodes;
+    document.querySelector(".tabs").style.display = (onb || ui.overlay) ? "none" : "";
+    if (onb && ui.loading) nodes = [h("section", {}, h("p", { class: "soft" }, "Loading your data"))];
+    else if (onb && !(ui.overlay && ui.overlay.type === "auth")) nodes = viewOnboarding();
+    else if (ui.overlay) nodes = viewOverlay();
+    else nodes = r.view === "trail" ? viewTrail() : r.view === "goal" ? viewGoal(r.goal) : viewHome();
+    app.textContent = "";
+    nodes.forEach(function (n) { app.appendChild(n); });
+    app.appendChild(h("div", { class: "status" + (ui.statusBad ? " bad" : ""), id: "status", role: "status" }, ui.status));
+    if (ui.focus) { var f = document.getElementById(ui.focus); ui.focus = null; if (f) f.focus(); }
+  }
+
+  // ---------- boot ----------
+  document.getElementById("tab-home").addEventListener("click", function () { go("home"); });
+  document.getElementById("tab-trail").addEventListener("click", function () { go("trail"); });
+  window.addEventListener("hashchange", function () { ui.overlay = null; render(); });
+
+  var cached = readLocal();
+  if (cached) state = cached;
+  render();
+
+  var SB_URL = "https://sqoujysrnzzeduadcapy.supabase.co";
+  var SB_KEY = "sb_publishable_ZVD_0dOOmE33w3ONQVnoOQ_4u52gyMj"; // publishable key, safe in the browser
+  var sb = null, userId = null, installEvt = null;
+  function makeRef(uid) {
+    return {
+      get: async function () {
+        var r = await sb.from("app_state").select("data").eq("user_id", uid).maybeSingle();
+        if (r.error) throw r.error;
+        return { exists: !!r.data, data: function () { return r.data ? r.data.data : undefined; } };
+      },
+      set: async function (body) {
+        var r = await sb.from("app_state").upsert({ user_id: uid, data: body, updated_at: new Date().toISOString() });
+        if (r.error) throw r.error;
+      }
+    };
+  }
+  async function pull() {
+    var snap = await docRef.get();
+    if (snap && snap.exists) { state = normalize(snap.data()); cacheLocal(); render(); return true; }
+    return false;
+  }
+  async function attach(session) {
+    userId = session.user.id; ui.email = session.user.email || ""; docRef = makeRef(userId);
+    try {
+      var found = await pull();
+      if (!found && (state.goals.length || state.trail.length || state.onboarded)) { dirty = true; flush(); }
+      setStatus("");
+    } catch (e) { setStatus("Could not reach your account. Changes are kept on this device for now.", true); }
+  }
+  async function doAuth(mode, email, pass) {
+    var o = ui.overlay; if (!o || !sb) return;
+    o.busy = true; o.msg = ""; o.email = email; render();
+    try {
+      var r = mode === "up" ? await sb.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: location.origin + location.pathname } }) : await sb.auth.signInWithPassword({ email: email, password: pass });
+      if (r.error) { o.busy = false; o.msg = r.error.message || "That did not work. Check the details and try again."; render(); return; }
+      if (r.data && r.data.session) { await attach(r.data.session); ui.overlay = null; render(); window.scrollTo(0, 0); }
+      else { o.busy = false; o.mode = "in"; o.msg = "Check your email and tap the confirmation link, then sign in here."; render(); }
+    } catch (e) { o.busy = false; o.msg = "Could not reach the server. Check your connection and try again."; render(); }
+  }
+  async function signOut() {
+    try { await sb.auth.signOut(); } catch (e) {}
+    userId = null; docRef = null; ui.email = "";
+    state = normalize({}); cacheLocal(); ui.askedAuth = false; render(); window.scrollTo(0, 0);
+  }
+  function afterWin() {
+    if (sb && !userId && !ui.askedAuth) { ui.askedAuth = true; ui.overlay = { type: "auth", mode: "up", pitch: true }; ui.focus = "auth-email"; }
+    else ui.overlay = null;
+  }
+  async function connect() {
+    if (!window.supabase || !window.supabase.createClient) { render(); return; }
+    sb = window.supabase.createClient(SB_URL, SB_KEY);
+    ui.loading = true; render();
+    try { var s = await sb.auth.getSession(); if (s.data && s.data.session) await attach(s.data.session); } catch (e) {}
+    ui.loading = false; render();
+  }
+  connect();
+
+  // install
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEvt = e; ui.canInstall = true; if (!ui.overlay && !needsOnboarding()) render(); });
+  window.addEventListener("appinstalled", function () { installEvt = null; ui.canInstall = false; render(); });
+  var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  ui.iosHint = /iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone;
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && docRef && !saving && !dirty) {
+      var a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+      pull().catch(function () {});
+    }
+  });
+
+  window.__retrack = { streakFrom: streakFrom, parseSuggestions: parseSuggestions, normalize: normalize, dayKey: dayKey };
+})();
+</script>
+</body>
+</html>
