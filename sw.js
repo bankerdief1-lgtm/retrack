@@ -1,5 +1,5 @@
 // Retrack service worker: keeps the app shell available offline and shows reminders.
-const CACHE = "retrack-shell-v1";
+const CACHE = "retrack-shell-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
