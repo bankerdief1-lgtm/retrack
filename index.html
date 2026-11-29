@@ -324,28 +324,23 @@ textarea { resize: vertical; min-height: 84px; }
   async function suggest(g) {
     if (!sample) return;
     ui.sugg[g.id] = { loading: true, items: [], error: "" }; render();
-    var done = g.steps.filter(function (s) { return s.done; }).map(function (s) { return "- " + s.text; }).join("\n") || "(none yet)";
-    var open = g.steps.filter(function (s) { return !s.done; }).map(function (s) { return "- " + s.text; }).join("\n") || "(none)";
-    var recent = state.trail.filter(function (e) { return e.goalId === g.id && !e.stepId; }).slice(-8)
-      .map(function (e) { return "- " + e.text; }).join("\n") || "(none)";
-    var prompt =
-      "You help one person make steady progress on a life goal in the evenings after work.\n\n" +
-      "Goal: " + g.title + "\n" +
-      "Why it matters to them and their situation: " + (g.why || "(not given)") + "\n\n" +
-      "Steps already done:\n" + done + "\n\nSteps already planned:\n" + open + "\n\nOther things they logged:\n" + recent + "\n\n" +
-      "Suggest exactly 4 next steps that move this goal forward from where they are now. Each step must be concrete, " +
-      "doable in one evening (about an hour or less), and not repeat anything above. Start each with a verb. " +
-      "Do not invent specific facts such as deadlines, fees or entry requirements; if those matter, make the step about finding them out from the official source.\n\n" +
-      "Reply with the 4 steps only, one per line, no numbering, no extra text, each under 18 words.";
     try {
-      var res = await sample(prompt, { modelTier: "default" });
-      var items = parseSuggestions(res && res.text);
-      ui.sugg[g.id] = { loading: false, items: items, error: items.length ? "" : "No suggestions came back. Try again." };
+      var ses = await sb.auth.getSession();
+      var j = await callSuggest({ token: ses.data && ses.data.session ? ses.data.session.access_token : "", goal: {
+        title: g.title, why: g.why,
+        done: g.steps.filter(function (s) { return s.done; }).map(function (s) { return s.text; }),
+        open: g.steps.filter(function (s) { return !s.done; }).map(function (s) { return s.text; }),
+        logged: state.trail.filter(function (e) { return e.goalId === g.id && !e.stepId; }).slice(-8).map(function (e) { return e.text; }) } });
+      var items = Array.isArray(j.steps) ? j.steps.map(String).filter(function (x) { return x.length >= 4 && x.length <= 160; }).slice(0, 5) : [];
+      var msg = "";
+      if (j.error === "daily_limit") msg = "You have used today's " + (j.limit || 5) + " suggestion requests. More tomorrow.";
+      else if (j.error === "monthly_limit") msg = "Suggestions are paused until next month.";
+      else if (j.error === "not_configured") msg = "Suggestions are not switched on yet.";
+      else if (j.error === "sign_in") msg = "Sign in again to get suggestions.";
+      else if (j.error || !items.length) msg = "No suggestions came back. Try again in a bit.";
+      ui.sugg[g.id] = { loading: false, items: items, error: msg };
     } catch (e) {
-      var msg = "Suggestions are not available right now. Try again in a bit.";
-      if (e && e.code === "rate_limited") msg = "Too many requests just now. Wait a minute and try again.";
-      if (e && e.code === "not_granted") { sample = null; msg = "Suggestions are turned off for this page."; }
-      ui.sugg[g.id] = { loading: false, items: [], error: msg };
+      ui.sugg[g.id] = { loading: false, items: [], error: "Suggestions are not available right now. Try again in a bit." };
     }
     render();
   }
@@ -926,6 +921,14 @@ textarea { resize: vertical; min-height: 84px; }
   // reminders
   var FN_URL = SB_URL + "/functions/v1/remind";
   var FN_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNxb3VqeXNybnp6ZWR1YWRjYXB5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MDkyNjMsImV4cCI6MjExMTQ4NTI2M30.EK5TX-QPmZiUHtILlNhcMPVlhriVL87SZZAG1xwDvbE"; // public anon key
+  async function callSuggest(body) {
+    var r = await fetch(SB_URL + "/functions/v1/suggest", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + FN_KEY, "apikey": FN_KEY }, body: JSON.stringify(body) });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    j.httpStatus = r.status; return j;
+  }
+  async function checkSuggest() {
+    try { var j = await callSuggest({ op: "status" }); sample = (j && j.ready && userId) ? true : null; render(); } catch (e) { sample = null; }
+  }
   async function callFn(body) {
     var r = await fetch(FN_URL, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + FN_KEY, "apikey": FN_KEY }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error("reminder service " + r.status);
@@ -976,7 +979,7 @@ textarea { resize: vertical; min-height: 84px; }
       if (!found && (state.goals.length || state.trail.length || state.onboarded)) { dirty = true; flush(); }
       setStatus("");
     } catch (e) { setStatus("Could not reach your account. Changes are kept on this device for now.", true); }
-    checkPush();
+    checkPush(); checkSuggest();
   }
   async function doAuth(mode, email, pass) {
     var o = ui.overlay; if (!o || !sb) return;
@@ -990,7 +993,7 @@ textarea { resize: vertical; min-height: 84px; }
   }
   async function signOut() {
     try { await sb.auth.signOut(); } catch (e) {}
-    userId = null; docRef = null; ui.email = "";
+    userId = null; docRef = null; ui.email = ""; sample = null;
     state = normalize({}); cacheLocal(); ui.askedAuth = false; render(); window.scrollTo(0, 0);
   }
   function afterWin() {
